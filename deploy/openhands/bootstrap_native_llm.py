@@ -37,9 +37,12 @@ NINE_ROUTER_HEALTH = "http://9router:20128/api/health"
 NATIVE_LITELLM_PREFIX = "openai/"
 # LiteLLM needs openai/; 9router then receives catalog id after the first slash.
 # Bare auto/openai/auto 404s (provider openai, no API key). gpt-6-astra 400s on Codex.
-NATIVE_LITELLM_MODEL = "openai/cx/gpt-5.5"
+# Cheap OpenRouter model. The host 9router account has about $5 of credit.
+# Do not put a frontier catalog id here. If the preferred id is missing,
+# stay on this model instead of the first catalog entry.
+NATIVE_LITELLM_MODEL = "openai/openrouter/upstage/solar-mini-4-5"
 _SKIP_CATALOG = ("gpt-6-astra", "-review")
-_PREFER_CATALOG = ("cx/gpt-5.5", "cx/gpt-5.4", "cx/gpt-5.4-mini")
+_PREFER_CATALOG = ("openrouter/upstage/solar-mini-4-5",)
 KEY_NAME = "odysseus-native"
 MACHINE_ID = "odysseusnative1"
 OPENCODE_KEY_NAME = "odysseus-opencode"
@@ -234,12 +237,12 @@ def _ensure_key_row(
 
 
 def _pick_litellm_model(virtual_key: str) -> str:
-    """Return ``openai/{catalog_id}`` for a ChatGPT/Codex catalog model that works.
+    """Return the cheap OpenRouter model id wrapped for LiteLLM.
 
-    Overlay 9router catalog ids look like ``cx/gpt-5.5``. LiteLLM must see
-    ``openai/cx/gpt-5.5`` so it uses the OpenAI-compatible client; 9router then
-    gets ``cx/gpt-5.5``. ``openai/auto`` 404s (no OpenAI API key). ``cx/gpt-6-astra``
-    400s on ChatGPT Codex.
+    LiteLLM needs the ``openai/`` prefix so a custom base URL stays on the
+    OpenAI-compatible client. 9router receives the catalog id after that
+    prefix. If the preferred id is not in the catalog, keep
+    ``NATIVE_LITELLM_MODEL`` rather than the first listed model.
     """
 
     import urllib.error
@@ -266,14 +269,8 @@ def _litellm_id_from_catalog(ids: list[str]) -> str:
         return NATIVE_LITELLM_MODEL
     chosen = next((item for item in _PREFER_CATALOG if item in ids), "")
     if not chosen:
-        chosen = next(
-            (
-                item
-                for item in ids
-                if not any(skip in item for skip in _SKIP_CATALOG)
-            ),
-            ids[0],
-        )
+        # Missing cheap id must not fall through to a frontier catalog model.
+        return NATIVE_LITELLM_MODEL
     if chosen.startswith(NATIVE_LITELLM_PREFIX):
         return chosen
     return NATIVE_LITELLM_PREFIX + chosen
