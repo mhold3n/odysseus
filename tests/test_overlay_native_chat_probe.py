@@ -30,19 +30,19 @@ def _load_probe():
 
 def test_pick_prefers_cheap_openrouter_model():
     mod = _load_bootstrap()
-    ids = ["cx/gpt-6-astra", "openrouter/upstage/solar-mini-4-5", "cx/gpt-5.5"]
-    assert mod._litellm_id_from_catalog(ids) == "openai/openrouter/upstage/solar-mini-4-5"
+    ids = ["cx/gpt-6-astra", "mmf/mimo-auto", "cx/gpt-5.5"]
+    assert mod._litellm_id_from_catalog(ids) == "openai/mmf/mimo-auto"
 
 
 def test_pick_missing_cheap_model_does_not_fall_through():
     mod = _load_bootstrap()
     ids = ["cx/gpt-6-astra", "cx/gpt-5.5-review", "cx/gpt-5.4"]
-    assert mod._litellm_id_from_catalog(ids) == "openai/openrouter/upstage/solar-mini-4-5"
+    assert mod._litellm_id_from_catalog(ids) == "openai/mmf/mimo-auto"
 
 
 def test_pick_empty_catalog_uses_pinned_default():
     mod = _load_bootstrap()
-    assert mod._litellm_id_from_catalog([]) == "openai/openrouter/upstage/solar-mini-4-5"
+    assert mod._litellm_id_from_catalog([]) == "openai/mmf/mimo-auto"
 
 
 def test_overlay_native_chat_probe_script_exists():

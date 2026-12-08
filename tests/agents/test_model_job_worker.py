@@ -241,7 +241,7 @@ def test_overlay_odysseus_env_omits_worker_ninerouter_key():
     assert "NINE_ROUTER_SQLITE" not in odysseus
     assert "9router:/opt/odysseus/9router-data" not in worker
     assert "host.docker.internal:20128" in worker
-    assert "NINE_ROUTER_DEFAULT_MODEL=openrouter/upstage/solar-mini-4-5" in worker
+    assert "NINE_ROUTER_DEFAULT_MODEL=mmf/mimo-auto" in worker
     assert "host.docker.internal:4318" in worker
     assert "./services:/app/services:ro" in worker
     assert "python" in worker and "model_job_worker" in worker
@@ -335,7 +335,7 @@ def test_resolve_nine_router_model_maps_overlay_routes_to_catalog():
     """Overlay route names and LiteLLM prefixes must become catalog ids for 9router."""
     from services.agents.model_job_worker import resolve_nine_router_model
 
-    cheap = "openrouter/upstage/solar-mini-4-5"
+    cheap = "mmf/mimo-auto"
     assert resolve_nine_router_model(None) == cheap
     assert resolve_nine_router_model("") == cheap
     assert resolve_nine_router_model("auto") == cheap
@@ -397,6 +397,6 @@ def test_invoke_nine_router_posts_catalog_model_not_overlay_route(monkeypatch):
         base_url="http://9router:20128/v1",
         virtual_key="sk-test",
     )
-    assert captured["body"]["model"] == "openrouter/upstage/solar-mini-4-5"
+    assert captured["body"]["model"] == "mmf/mimo-auto"
     assert out["title"] == "Short Title"
     assert out["_provenance"]["resolved_model"] == "gpt-5.5"

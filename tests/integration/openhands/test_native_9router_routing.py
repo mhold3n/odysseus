@@ -140,7 +140,7 @@ def test_bootstrap_files_overwrite_subscription_with_9router():
     assert "_chown_tree" in script
     assert "10001" in script
     assert "native-llm-api-key" in script
-    assert "openai/openrouter/upstage/solar-mini-4-5" in script
+    assert "openai/mmf/mimo-auto" in script
     assert "gpt-6-astra" in script
     assert 'startswith("kr/")' not in script
 

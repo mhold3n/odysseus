@@ -92,12 +92,13 @@ def gateway_api_key() -> str:
 NATIVE_LITELLM_PREFIX = "openai/"
 # LiteLLM needs openai/; 9router then receives catalog id after the first slash.
 # Bare auto/openai/auto 404s (provider openai, no API key). gpt-6-astra 400s on Codex.
-# Cheap OpenRouter model. The host 9router account has about $5 of credit.
-# Do not put a frontier catalog id here. If the preferred id is missing,
-# stay on this model instead of the first catalog entry.
-NATIVE_LITELLM_MODEL = "openai/openrouter/upstage/solar-mini-4-5"
+# Host catalog no longer lists solar-mini. typesafe/jev-1.13 rejects
+# chat completions. oc/union-alpha returns model unavailable. :free and
+# -free ids are not pinned. mimo-auto is the remaining non-free catalog
+# id that advertises tools. If this id is missing, stay on it.
+NATIVE_LITELLM_MODEL = "openai/mmf/mimo-auto"
 _SKIP_CATALOG = ("gpt-6-astra", "-review")
-_PREFER_CATALOG = ("openrouter/upstage/solar-mini-4-5",)
+_PREFER_CATALOG = ("mmf/mimo-auto",)
 KEY_NAME = "odysseus-native"
 MACHINE_ID = "odysseusnative1"
 OPENCODE_KEY_NAME = "odysseus-opencode"
