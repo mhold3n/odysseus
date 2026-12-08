@@ -45,9 +45,9 @@ def _fallback_settings() -> dict[str, Any]:
             "llm": {
                 "model": (
                     os.environ.get("OPENHANDS_NATIVE_MODEL")
-                    or "openai/mmf/mimo-auto"
+                    or "openai/openrouter/solar-mini-4-5"
                 ).strip()
-                or "openai/mmf/mimo-auto",
+                or "openai/openrouter/solar-mini-4-5",
                 "base_url": os.environ.get(
                     "OPENHANDS_NATIVE_BASE_URL",
                     os.environ.get(

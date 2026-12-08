@@ -41,7 +41,7 @@ API_KEY_SECRET = os.environ.get("API_KEY_SECRET", "endpoint-proxy-api-key-secret
 _JOBS_KEY_ENV = "_JOBS_VIRTUAL_KEY"
 # Catalog id 9router accepts on /v1/chat/completions. Overlay UI routes
 # (automatic/fast/…) and LiteLLM ``openai/`` prefixes 404 if sent raw.
-DEFAULT_CATALOG_MODEL = "mmf/mimo-auto"
+DEFAULT_CATALOG_MODEL = "openrouter/solar-mini-4-5"
 _LITELLM_OPENAI_PREFIX = "openai/"
 # Odysseus composer routes + legacy ``auto`` default from session_routes.
 _OVERLAY_ROUTE_MODELS = frozenset({"auto", "automatic", "fast", "balanced", "best"})
@@ -67,9 +67,9 @@ def resolve_nine_router_model(raw: str | None) -> str:
     Examples
     --------
     >>> resolve_nine_router_model("automatic")
-    'mmf/mimo-auto'
-    >>> resolve_nine_router_model("openai/mmf/mimo-auto")
-    'mmf/mimo-auto'
+    'openrouter/solar-mini-4-5'
+    >>> resolve_nine_router_model("openai/openrouter/solar-mini-4-5")
+    'openrouter/solar-mini-4-5'
     """
 
     model = str(raw or "").strip()

@@ -196,7 +196,7 @@ def test_create_falls_back_when_settings_get_fails(tmp_path, monkeypatch):
     body = transport.calls[1][2]
     assert body["agent_settings"]["llm"]["api_key"] == "sk-native-test"
     assert body["agent_settings"]["llm"]["base_url"] == "http://host.docker.internal:20128/v1"
-    assert body["agent_settings"]["llm"]["model"] == "openai/mmf/mimo-auto"
+    assert body["agent_settings"]["llm"]["model"] == "openai/openrouter/solar-mini-4-5"
 
 
 def test_resume_starts_new_conversation_after_error_status(tmp_path, monkeypatch):

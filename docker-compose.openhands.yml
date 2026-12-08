@@ -173,7 +173,7 @@ services:
       - MODEL_GATEWAY_API_KEY=${MODEL_GATEWAY_API_KEY:-}
       - NINE_ROUTER_V1=${MODEL_GATEWAY_URL:-http://host.docker.internal:20128/v1}
       # Catalog id for jobs when payload still carries overlay routes (automatic).
-      - NINE_ROUTER_DEFAULT_MODEL=mmf/mimo-auto
+      - NINE_ROUTER_DEFAULT_MODEL=openrouter/solar-mini-4-5
       - MODEL_JOB_WORKER_HOST=0.0.0.0
       - MODEL_JOB_WORKER_PORT=8091
       - API_KEY_SECRET=${API_KEY_SECRET:-endpoint-proxy-api-key-secret}
