@@ -32,7 +32,7 @@ import urllib.request
 from pathlib import Path
 
 
-NINE = "http://9router:20128"
+NINE = "http://host.docker.internal:20128"
 AGENT = "http://openhands-agent-server:8000"
 # Odysseus listens on 7000 inside the container; host APP_BIND only maps the publish.
 ODY = "http://127.0.0.1:7000"

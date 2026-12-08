@@ -27,7 +27,8 @@ from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import BatchSpanProcessor
 from opentelemetry.trace import Status, StatusCode
 
-_COLLECTOR_HOST_MARK = "otel-collector"
+# Overlay DNS, or the Mac host collector reached from a container.
+_ALLOWED_OTLP_HOSTS = frozenset({"otel-collector", "host.docker.internal"})
 
 
 def configure_tracer(service_name: str) -> None:
@@ -46,9 +47,9 @@ def configure_tracer(service_name: str) -> None:
     if not endpoint:
         return
     host = (urlparse(endpoint).hostname or "").lower()
-    if host != _COLLECTOR_HOST_MARK:
+    if host not in _ALLOWED_OTLP_HOSTS:
         raise ValueError(
-            "OTEL_EXPORTER_OTLP_ENDPOINT must contain otel-collector"
+            "OTEL_EXPORTER_OTLP_ENDPOINT must name otel-collector or host.docker.internal"
         )
     base = endpoint.rstrip("/")
     exporter = OTLPSpanExporter(endpoint=f"{base}/v1/traces")

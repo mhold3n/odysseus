@@ -195,8 +195,8 @@ def test_create_falls_back_when_settings_get_fails(tmp_path, monkeypatch):
     assert result.conversation_id == "conv-new"
     body = transport.calls[1][2]
     assert body["agent_settings"]["llm"]["api_key"] == "sk-native-test"
-    assert body["agent_settings"]["llm"]["base_url"] == "http://9router:20128/v1"
-    assert body["agent_settings"]["llm"]["model"] == "openai/cx/gpt-5.5"
+    assert body["agent_settings"]["llm"]["base_url"] == "http://host.docker.internal:20128/v1"
+    assert body["agent_settings"]["llm"]["model"] == "openai/openrouter/upstage/solar-mini-4-5"
 
 
 def test_resume_starts_new_conversation_after_error_status(tmp_path, monkeypatch):

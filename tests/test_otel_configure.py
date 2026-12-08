@@ -61,6 +61,16 @@ def test_configure_overwrites_traceloop_trace_content_true(monkeypatch):
     configure_tracer("odysseus")
 
 
+def test_configure_accepts_host_collector(monkeypatch):
+    monkeypatch.setenv(
+        "OTEL_EXPORTER_OTLP_ENDPOINT", "http://host.docker.internal:4318"
+    )
+    from services.observability.otel import configure_tracer
+
+    configure_tracer("odysseus")
+    assert os.environ.get("OTEL_EXPORTER_OTLP_ENDPOINT") == "http://host.docker.internal:4318"
+
+
 def test_configure_preserves_collector_otel_endpoint(monkeypatch):
     monkeypatch.setenv("OTEL_EXPORTER_OTLP_ENDPOINT", _COLLECTOR_ENDPOINT)
     from services.observability.otel import configure_tracer

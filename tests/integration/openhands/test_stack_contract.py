@@ -43,9 +43,12 @@ def test_all_first_party_components_are_pinned(version_file):
         "OPENHANDS_AGENT_SERVER_IMAGE",
         "OPENHANDS_AUTOMATION_IMAGE",
         "OPENHANDS_CANVAS_IMAGE",
-        "NINE_ROUTER_IMAGE",
     ):
         assert values[key] in compose
+    # The bundled 9router service is gone. The pin stays in versions.env as a
+    # record of the image that used to be composed; it must not be running.
+    assert values["NINE_ROUTER_IMAGE"] not in compose
+    assert "decolua/9router" not in compose
 
 
 def test_probe_accepts_compose_json_lines(monkeypatch):

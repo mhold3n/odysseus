@@ -127,7 +127,7 @@ def test_bootstrap_files_overwrite_subscription_with_9router():
     assert ENTRYPOINT_SH.is_file(), "Agent Server entrypoint must run native LLM bootstrap"
     script = BOOTSTRAP_PY.read_text(encoding="utf-8")
     wrapper = ENTRYPOINT_SH.read_text(encoding="utf-8")
-    assert NINE_ROUTER_V1 in script
+    assert "http://host.docker.internal:20128/v1" in script
     assert "auth_type" in script
     assert "api_key" in script
     assert "subscription" in script
@@ -140,7 +140,7 @@ def test_bootstrap_files_overwrite_subscription_with_9router():
     assert "_chown_tree" in script
     assert "10001" in script
     assert "native-llm-api-key" in script
-    assert "openai/cx/gpt-5.5" in script
+    assert "openai/openrouter/upstage/solar-mini-4-5" in script
     assert "gpt-6-astra" in script
     assert 'startswith("kr/")' not in script
 
@@ -150,7 +150,8 @@ def test_compose_bootstraps_agent_server_home_and_keeps_9router():
     agent = _service_block(compose, AGENT_SERVER)
     router = _service_block(compose, NINE_ROUTER_SERVICE)
     odysseus = _service_block(compose, "odysseus")
-    assert router, "keep unmodified 9router service"
+    assert router == "", "bundled 9router service is removed"
+    assert "host.docker.internal:20128" in agent
     assert "bootstrap_native_llm" in agent
     assert "agent-server-entrypoint.sh" in agent
     assert "9router" in agent

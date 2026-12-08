@@ -57,35 +57,32 @@ def test_overlay_datadir_mounts_are_quarantined_not_owned_by_odysseus():
     assert odysseus, "overlay must keep odysseus service"
     assert agent, "overlay must keep Agent Server"
     assert worker, "overlay must keep model-job worker"
-    assert router, "overlay must keep 9router"
-    assert "9router:/opt/odysseus/9router-data" in agent
-    assert "9router:/opt/odysseus/9router-data" in worker
-    assert "9router:/app/data" in router
+    assert router == "", "bundled 9router service is removed"
+    assert "9router:/opt/odysseus/9router-data" not in agent
+    assert "9router:/opt/odysseus/9router-data" not in worker
+    assert "host.docker.internal:20128" in agent
+    assert "MODEL_GATEWAY_URL" in worker
     assert "NINE_ROUTER_SQLITE" not in odysseus
     assert "9router:/opt/odysseus/9router-data" not in odysseus
     assert "db/data.sqlite" not in odysseus
-    assert "NINE_ROUTER_DATA_DIR=/opt/odysseus/9router-cli" in odysseus
-    assert "9router/machine-id" in odysseus
-    assert "9router/auth:" in odysseus
+    assert "NINE_ROUTER_DATA_DIR" not in odysseus
+    assert "9router/machine-id" not in odysseus
+    assert "9router/auth:" not in odysseus
     assert "native-llm-api-key" in odysseus
     assert "OPENHANDS_NATIVE_LLM_API_KEY_FILE" in odysseus
     assert BRIDGE_MARK not in odysseus
     for block in (agent, worker):
-        assert BRIDGE_MARK in block
-        assert DELETION_MARK in block
-        assert OFFICIAL_KEY_API in block
-        assert PREFERRED in block
+        assert "9router:/app/data" not in block
+        assert BRIDGE_MARK not in block
 
 
-def test_sqlite_minters_declare_temporary_bridge():
+def test_sqlite_minters_use_host_gateway_key():
     bootstrap = BOOTSTRAP.read_text(encoding="utf-8")
     worker = WORKER.read_text(encoding="utf-8")
-    assert BRIDGE_MARK in bootstrap
-    assert BRIDGE_MARK in worker
-    assert OFFICIAL_KEY_API in bootstrap
-    assert OFFICIAL_KEY_API in worker
-    assert DELETION_MARK in bootstrap
-    assert DELETION_MARK in worker
+    assert "MODEL_GATEWAY_API_KEY" in bootstrap
+    assert "MODEL_GATEWAY_API_KEY" in worker
+    assert "gateway_api_key()" in bootstrap
+    assert "_mint_virtual_key()" not in bootstrap
 
 
 def test_odysseus_metadata_client_cannot_mint_9router_keys():

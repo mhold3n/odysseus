@@ -15,6 +15,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[3]
 COMPOSE_FILES = ("docker-compose.yml", "docker-compose.openhands.yml")
 NINE_ROUTER_V1 = "http://9router:20128/v1"
+HOST_GATEWAY_V1 = "http://host.docker.internal:20128/v1"
 NINE_ROUTER_SERVICE = "9router"
 AGENT_SERVER = "openhands-agent-server"
 BOOTSTRAP_PY = ROOT / "deploy" / "openhands" / "bootstrap_native_llm.py"
@@ -141,14 +142,14 @@ def test_opencode_config_is_independent_of_native_settings():
     config = json.loads(OPENCODE_CONFIG.read_text(encoding="utf-8"))
     blob = json.dumps(config)
     assert "@ai-sdk/openai-compatible" in blob
-    assert NINE_ROUTER_V1 in blob
+    assert HOST_GATEWAY_V1 in blob
     providers = config.get("provider") or {}
     found_base = False
     for spec in providers.values():
         if not isinstance(spec, dict):
             continue
         options = spec.get("options") or {}
-        if str(options.get("baseURL") or "") == NINE_ROUTER_V1:
+        if str(options.get("baseURL") or "") == HOST_GATEWAY_V1:
             found_base = True
             break
     assert found_base, "OpenCode provider options.baseURL must be 9router /v1"
@@ -164,7 +165,7 @@ def test_opencode_config_is_independent_of_native_settings():
 
 def test_native_9router_settings_are_insufficient_for_opencode():
     native = BOOTSTRAP_PY.read_text(encoding="utf-8")
-    assert NINE_ROUTER_V1 in native
+    assert HOST_GATEWAY_V1 in native
     assert "apply_native_9router_settings" in native
     assert OPENCODE_CONFIG.is_file(), (
         "native Agent Server 9router settings are insufficient; OpenCode config missing"
@@ -183,7 +184,7 @@ def test_bootstrap_mints_separate_opencode_key_and_retags_acp_server():
     assert "claude-code" in script
     assert '"opencode"' in script or "'opencode'" in script
     assert "bootstrap_native_llm" in wrapper
-    assert NINE_ROUTER_V1 in script
+    assert HOST_GATEWAY_V1 in script
 
 
 def test_compose_isolates_opencode_home_and_keeps_odysseus_list_env():
@@ -239,7 +240,7 @@ def test_opencode_create_records_opencode_provenance_not_native_settings():
     )
     assert isinstance(result, ConversationResume)
     assert result.conversation_id == "conv-opencode"
-    assert result.resolved_base_url == NINE_ROUTER_V1
+    assert result.resolved_base_url == HOST_GATEWAY_V1
     assert getattr(result, "resolved_runtime", None) == "opencode"
     assert result.resolved_model != "openai/auto"
     assert "sk-native-must-not-be-opencode-proof" not in json.dumps(result.__dict__)
@@ -330,7 +331,7 @@ except Exception as exc:
 def test_opencode_fail_closed_points_at_9router_not_direct_providers():
     assert OPENCODE_CONFIG.is_file()
     blob = OPENCODE_CONFIG.read_text(encoding="utf-8")
-    assert NINE_ROUTER_V1 in blob
+    assert HOST_GATEWAY_V1 in blob
     for marker in DIRECT_PROVIDER_MARKERS:
         assert marker not in blob
     source = CHAT_ROUTES.read_text(encoding="utf-8")

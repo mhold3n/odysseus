@@ -1439,7 +1439,7 @@ def overlay_ninerouter_chat_url() -> str:
     Same origin as NINE_ROUTER_METADATA_URL / OPENHANDS_LLM_BASE_URL, plus /v1.
     Stored on Session.endpoint_url so leftover ModelEndpoint rows stay unused.
     """
-    origin = os.getenv("NINE_ROUTER_METADATA_URL", "http://9router:20128").rstrip("/")
+    origin = os.getenv("NINE_ROUTER_METADATA_URL", "http://host.docker.internal:20128").rstrip("/")
     return f"{origin}/v1"
 
 
@@ -1648,7 +1648,10 @@ def is_overlay_ninerouter_url(url: str | None) -> bool:
         return False
     want_port = want.port or (443 if want.scheme == "https" else 80)
     got_port = got.port or (443 if got.scheme == "https" else 80)
-    return got_port == want_port
+    if got_host == want_host and got_port == want_port:
+        return True
+    # Sessions saved while the bundled compose service still existed.
+    return got_host == "9router" and got_port == 20128
 
 
 def overlay_default_chat_payload(model: str | None) -> Dict[str, str]:

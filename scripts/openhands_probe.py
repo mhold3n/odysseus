@@ -1474,7 +1474,7 @@ def probe_native_9router() -> ProbeResult:
     model = str(llm.get("model") or "")
     api_mode = str(llm.get("api_mode") or "")
     passed = (
-        "9router" in base
+        ("9router:20128" in base or "host.docker.internal:20128" in base)
         and auth == "api_key"
         and api_mode == "chat"
         and model.startswith("openai/")
@@ -1528,7 +1528,7 @@ def probe_opencode_9router() -> ProbeResult:
                 break
     passed = bool(
         payload.get("exists")
-        and "9router" in base
+        and ("9router:20128" in base or "host.docker.internal:20128" in base)
         and "@ai-sdk/openai-compatible" in blob
         and "chatgpt.com" not in blob
         and "api.anthropic.com" not in blob
@@ -1575,7 +1575,7 @@ def probe_hermes_9router() -> ProbeResult:
         payload.get("exists")
         and "providers:" in text
         and "ninerouter:" in text
-        and "9router" in text
+        and ("9router:20128" in text or "host.docker.internal:20128" in text)
         and "chat_completions" in text
         and "chatgpt.com" not in text
         and "api.anthropic.com" not in text

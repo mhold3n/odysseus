@@ -28,21 +28,21 @@ def _load_probe():
     return mod
 
 
-def test_pick_prefers_cx_gpt_55_over_astra():
+def test_pick_prefers_cheap_openrouter_model():
     mod = _load_bootstrap()
-    ids = ["cx/gpt-6-astra", "cx/gpt-5.5", "cx/gpt-5.5-review"]
-    assert mod._litellm_id_from_catalog(ids) == "openai/cx/gpt-5.5"
+    ids = ["cx/gpt-6-astra", "openrouter/upstage/solar-mini-4-5", "cx/gpt-5.5"]
+    assert mod._litellm_id_from_catalog(ids) == "openai/openrouter/upstage/solar-mini-4-5"
 
 
-def test_pick_skips_review_and_astra():
+def test_pick_missing_cheap_model_does_not_fall_through():
     mod = _load_bootstrap()
     ids = ["cx/gpt-6-astra", "cx/gpt-5.5-review", "cx/gpt-5.4"]
-    assert mod._litellm_id_from_catalog(ids) == "openai/cx/gpt-5.4"
+    assert mod._litellm_id_from_catalog(ids) == "openai/openrouter/upstage/solar-mini-4-5"
 
 
 def test_pick_empty_catalog_uses_pinned_default():
     mod = _load_bootstrap()
-    assert mod._litellm_id_from_catalog([]) == "openai/cx/gpt-5.5"
+    assert mod._litellm_id_from_catalog([]) == "openai/openrouter/upstage/solar-mini-4-5"
 
 
 def test_overlay_native_chat_probe_script_exists():
@@ -52,7 +52,7 @@ def test_overlay_native_chat_probe_script_exists():
     assert "cx/gpt-5.5" in text
     assert "gpt-6-astra" in text
     assert "openhands-agent-server:8000" in text
-    assert "9router:20128" in text
+    assert "host.docker.internal:20128" in text
     assert "native-llm-api-key" in text
     assert "def run_odysseus_native_pipe" in text
     assert "/api/session" in text

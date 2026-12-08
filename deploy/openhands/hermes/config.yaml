@@ -5,11 +5,11 @@ _config_version: 12
 model:
   default: auto
   provider: ninerouter
-  base_url: http://9router:20128/v1
+  base_url: http://host.docker.internal:20128/v1
   api_mode: chat_completions
 providers:
   ninerouter:
-    base_url: http://9router:20128/v1
+    base_url: http://host.docker.internal:20128/v1
     key_env: HERMES_NINE_ROUTER_KEY
     api_mode: chat_completions
     model: auto

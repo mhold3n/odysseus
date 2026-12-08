@@ -44,14 +44,18 @@ def _fallback_settings() -> dict[str, Any]:
             "agent": "CodeActAgent",
             "llm": {
                 "model": (
-                    os.environ.get("OPENHANDS_NATIVE_MODEL") or "openai/cx/gpt-5.5"
+                    os.environ.get("OPENHANDS_NATIVE_MODEL")
+                    or "openai/openrouter/upstage/solar-mini-4-5"
                 ).strip()
-                or "openai/cx/gpt-5.5",
+                or "openai/openrouter/upstage/solar-mini-4-5",
                 "base_url": os.environ.get(
                     "OPENHANDS_NATIVE_BASE_URL",
-                    "http://9router:20128/v1",
+                    os.environ.get(
+                        "MODEL_GATEWAY_URL",
+                        "http://host.docker.internal:20128/v1",
+                    ),
                 ).strip()
-                or "http://9router:20128/v1",
+                or "http://host.docker.internal:20128/v1",
                 "auth_type": "api_key",
                 "api_mode": "chat",
             },
@@ -227,8 +231,11 @@ class OpenHandsClient:
                 resolved_runtime = "opencode"
                 resolved_base_url = os.environ.get(
                     "OPENHANDS_OPENCODE_BASE_URL",
-                    "http://9router:20128/v1",
-                ).strip() or "http://9router:20128/v1"
+                    os.environ.get(
+                        "MODEL_GATEWAY_URL",
+                        "http://host.docker.internal:20128/v1",
+                    ),
+                ).strip() or "http://host.docker.internal:20128/v1"
                 resolved_model = (
                     os.environ.get("OPENHANDS_OPENCODE_MODEL") or "ninerouter/auto"
                 ).strip() or "ninerouter/auto"

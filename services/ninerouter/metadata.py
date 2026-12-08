@@ -59,7 +59,7 @@ def ninerouter_metadata_url() -> str:
     """
     return (
         os.getenv("NINE_ROUTER_METADATA_URL", "").strip().rstrip("/")
-        or "http://9router:20128"
+        or "http://host.docker.internal:20128"
     )
 
 

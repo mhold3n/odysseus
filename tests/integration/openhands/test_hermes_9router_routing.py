@@ -15,6 +15,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[3]
 COMPOSE_FILES = ("docker-compose.yml", "docker-compose.openhands.yml")
 NINE_ROUTER_V1 = "http://9router:20128/v1"
+HOST_GATEWAY_V1 = "http://host.docker.internal:20128/v1"
 NINE_ROUTER_SERVICE = "9router"
 AGENT_SERVER = "openhands-agent-server"
 BOOTSTRAP_PY = ROOT / "deploy" / "openhands" / "bootstrap_native_llm.py"
@@ -157,12 +158,12 @@ def test_hermes_config_is_independent_of_native_and_opencode():
     spec = providers["ninerouter"]
     assert isinstance(spec, dict)
     base = str(spec.get("base_url") or spec.get("api") or spec.get("url") or "")
-    assert base == NINE_ROUTER_V1
+    assert base == HOST_GATEWAY_V1
     assert str(spec.get("api_mode") or spec.get("transport") or "") == "chat_completions"
     model = payload.get("model") or {}
     if isinstance(model, dict):
         assert model.get("provider") == "ninerouter"
-        assert str(model.get("base_url") or "") in {"", NINE_ROUTER_V1}
+        assert str(model.get("base_url") or "") in {"", HOST_GATEWAY_V1}
         assert str(model.get("api_mode") or "") in {"", "chat_completions"}
     else:
         raise AssertionError("Hermes model: must name provider ninerouter, not a bare string")
@@ -180,7 +181,7 @@ def test_hermes_config_is_independent_of_native_and_opencode():
 
 def test_native_settings_and_opencode_are_insufficient_for_hermes():
     native = BOOTSTRAP_PY.read_text(encoding="utf-8")
-    assert NINE_ROUTER_V1 in native
+    assert HOST_GATEWAY_V1 in native
     assert "apply_native_9router_settings" in native
     assert "apply_opencode_9router_config" in native
     assert HERMES_CONFIG.is_file(), (
@@ -201,7 +202,7 @@ def test_bootstrap_mints_separate_hermes_key_and_retags_acp_server():
     assert "claude-code" in script
     assert '"hermes"' in script or "'hermes'" in script
     assert "bootstrap_native_llm" in wrapper
-    assert NINE_ROUTER_V1 in script
+    assert HOST_GATEWAY_V1 in script
     assert "apply_hermes_9router_config" in script
     assert "apply_hermes_9router_config()" in (ROOT / "deploy" / "openhands" / "bootstrap_native_llm.py").read_text(
         encoding="utf-8"
@@ -377,7 +378,7 @@ except Exception as exc:
 def test_hermes_fail_closed_points_at_9router_not_direct_providers():
     assert HERMES_CONFIG.is_file()
     blob = HERMES_CONFIG.read_text(encoding="utf-8")
-    assert NINE_ROUTER_V1 in blob
+    assert HOST_GATEWAY_V1 in blob
     for marker in DIRECT_PROVIDER_MARKERS:
         assert marker not in blob
     source = CHAT_ROUTES.read_text(encoding="utf-8")

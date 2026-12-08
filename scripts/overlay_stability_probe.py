@@ -59,7 +59,7 @@ COMPOSE_FORBIDDEN = "docker-compose.relay.yml"
 # Pinned Native route. openai/auto 404s (no OpenAI API key) and is not the pin.
 PINNED_MODEL_PREFIX = "openai/cx/"
 REJECT_MODEL = "openai/auto"
-NINE_BASE = "http://9router:20128/v1"
+NINE_BASE = "http://host.docker.internal:20128/v1"
 HEALTH_URLS = {
     "odysseus": "http://127.0.0.1:7000/api/health",
     "9router": f"{NINE}/api/health",

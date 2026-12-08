@@ -58,10 +58,13 @@ httpx2
 psycopg2-binary
 # OTLP/HTTP traces export only to the overlay Collector
 # (services/observability/otel.py). Unpinned, same as fastapi.
-opentelemetry-api
-opentelemetry-sdk
-opentelemetry-exporter-otlp-proto-http
-opentelemetry-instrumentation-fastapi
-opentelemetry-instrumentation-httpx
+# Pinned to the API/SDK already in the Odysseus image (1.44.0).
+# SDK 1.44.0 requires semantic conventions 0.65b0, so instrumentation
+# uses that same conventions release.
+opentelemetry-api==1.44.0
+opentelemetry-sdk==1.44.0
+opentelemetry-exporter-otlp-proto-http==1.44.0
+opentelemetry-instrumentation-fastapi==0.65b0
+opentelemetry-instrumentation-httpx==0.65b0
 # Overlay stability gauges scraped at GET /metrics (services/observability/metrics.py).
 prometheus_client

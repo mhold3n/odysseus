@@ -44,7 +44,7 @@ _DEPENDENCY_UP = Gauge(
 
 # Overlay DNS names only. Host publishes are not used from inside the network.
 _DEPENDENCY_URLS: dict[str, str] = {
-    "9router": "http://9router:20128/api/health",
+    "9router": "http://host.docker.internal:20128/api/health",
     "openhands-agent-server": "http://openhands-agent-server:8000/health",
     "tempo": "http://tempo:3200/metrics",
     "langfuse": "http://langfuse-web:3000/api/public/health",

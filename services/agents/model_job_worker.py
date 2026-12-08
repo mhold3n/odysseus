@@ -35,13 +35,13 @@ log = logging.getLogger(__name__)
 
 KEY_NAME = "odysseus-jobs"
 MACHINE_ID = "odysseusjobs1"
-DEFAULT_V1 = "http://9router:20128/v1"
+DEFAULT_V1 = "http://host.docker.internal:20128/v1"
 DEFAULT_DB = "/opt/odysseus/9router-data/db/data.sqlite"
 API_KEY_SECRET = os.environ.get("API_KEY_SECRET", "endpoint-proxy-api-key-secret")
 _JOBS_KEY_ENV = "_JOBS_VIRTUAL_KEY"
 # Catalog id 9router accepts on /v1/chat/completions. Overlay UI routes
 # (automatic/fast/…) and LiteLLM ``openai/`` prefixes 404 if sent raw.
-DEFAULT_CATALOG_MODEL = "cx/gpt-5.5"
+DEFAULT_CATALOG_MODEL = "openrouter/upstage/solar-mini-4-5"
 _LITELLM_OPENAI_PREFIX = "openai/"
 # Odysseus composer routes + legacy ``auto`` default from session_routes.
 _OVERLAY_ROUTE_MODELS = frozenset({"auto", "automatic", "fast", "balanced", "best"})
@@ -67,9 +67,9 @@ def resolve_nine_router_model(raw: str | None) -> str:
     Examples
     --------
     >>> resolve_nine_router_model("automatic")
-    'cx/gpt-5.5'
-    >>> resolve_nine_router_model("openai/cx/gpt-5.5")
-    'cx/gpt-5.5'
+    'openrouter/upstage/solar-mini-4-5'
+    >>> resolve_nine_router_model("openai/openrouter/upstage/solar-mini-4-5")
+    'openrouter/upstage/solar-mini-4-5'
     """
 
     model = str(raw or "").strip()
@@ -101,6 +101,12 @@ def mint_jobs_virtual_key(db_path: str | Path | None = None) -> str:
     ``mint_jobs_virtual_key("/tmp/data.sqlite")``
     """
 
+    # Explicit db_path is the unit-test sqlite. The process env key is the
+    # host gateway and must not hide a caller-supplied database.
+    if db_path is None:
+        env_key = os.environ.get("MODEL_GATEWAY_API_KEY", "").strip()
+        if env_key:
+            return env_key
     path = Path(db_path or os.environ.get("NINE_ROUTER_SQLITE_PATH", DEFAULT_DB))
     if not path.is_file():
         raise ModelJobFailed(f"9router sqlite missing: {path}")
@@ -234,7 +240,7 @@ def invoke_nine_router(
     del owner  # attribution happens on the executor result
     base = DEFAULT_V1 if base_url is None else base_url
     if base_url is None:
-        base = os.environ.get("NINE_ROUTER_V1", DEFAULT_V1)
+        base = os.environ.get("MODEL_GATEWAY_URL", os.environ.get("NINE_ROUTER_V1", DEFAULT_V1))
     key = os.environ.get(_JOBS_KEY_ENV, "") if virtual_key is None else virtual_key
     base = str(base or "").rstrip("/")
     if not base or not key:

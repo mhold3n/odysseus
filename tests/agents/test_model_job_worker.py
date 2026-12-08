@@ -239,13 +239,15 @@ def test_overlay_odysseus_env_omits_worker_ninerouter_key():
     assert "NINE_ROUTER_DEFAULT_MODEL" not in odysseus
     assert "NINE_ROUTER_V1" not in odysseus
     assert "NINE_ROUTER_SQLITE" not in odysseus
-    assert "9router:/opt/odysseus/9router-data" in worker
-    assert "NINE_ROUTER_DEFAULT_MODEL=cx/gpt-5.5" in worker
+    assert "9router:/opt/odysseus/9router-data" not in worker
+    assert "host.docker.internal:20128" in worker
+    assert "NINE_ROUTER_DEFAULT_MODEL=openrouter/upstage/solar-mini-4-5" in worker
+    assert "host.docker.internal:4318" in worker
     assert "./services:/app/services:ro" in worker
     assert "python" in worker and "model_job_worker" in worker
     assert "entrypoint:" in worker
     assert "pull_policy: never" in worker
-    assert _service_block(compose, "9router")
+    assert _service_block(compose, "9router") == ""
     assert "deploy/openhands/opencode.json" in compose
     assert "deploy/openhands/hermes/config.yaml" in compose
 
@@ -333,15 +335,16 @@ def test_resolve_nine_router_model_maps_overlay_routes_to_catalog():
     """Overlay route names and LiteLLM prefixes must become catalog ids for 9router."""
     from services.agents.model_job_worker import resolve_nine_router_model
 
-    assert resolve_nine_router_model(None) == "cx/gpt-5.5"
-    assert resolve_nine_router_model("") == "cx/gpt-5.5"
-    assert resolve_nine_router_model("auto") == "cx/gpt-5.5"
-    assert resolve_nine_router_model("automatic") == "cx/gpt-5.5"
-    assert resolve_nine_router_model("fast") == "cx/gpt-5.5"
-    assert resolve_nine_router_model("balanced") == "cx/gpt-5.5"
-    assert resolve_nine_router_model("best") == "cx/gpt-5.5"
-    assert resolve_nine_router_model("openai/auto") == "cx/gpt-5.5"
-    assert resolve_nine_router_model("openai/automatic") == "cx/gpt-5.5"
+    cheap = "openrouter/upstage/solar-mini-4-5"
+    assert resolve_nine_router_model(None) == cheap
+    assert resolve_nine_router_model("") == cheap
+    assert resolve_nine_router_model("auto") == cheap
+    assert resolve_nine_router_model("automatic") == cheap
+    assert resolve_nine_router_model("fast") == cheap
+    assert resolve_nine_router_model("balanced") == cheap
+    assert resolve_nine_router_model("best") == cheap
+    assert resolve_nine_router_model("openai/auto") == cheap
+    assert resolve_nine_router_model("openai/automatic") == cheap
     assert resolve_nine_router_model("openai/cx/gpt-5.5") == "cx/gpt-5.5"
     assert resolve_nine_router_model("cx/gpt-5.5") == "cx/gpt-5.5"
     assert resolve_nine_router_model("cx/gpt-5.4") == "cx/gpt-5.4"
@@ -394,6 +397,6 @@ def test_invoke_nine_router_posts_catalog_model_not_overlay_route(monkeypatch):
         base_url="http://9router:20128/v1",
         virtual_key="sk-test",
     )
-    assert captured["body"]["model"] == "cx/gpt-5.5"
+    assert captured["body"]["model"] == "openrouter/upstage/solar-mini-4-5"
     assert out["title"] == "Short Title"
     assert out["_provenance"]["resolved_model"] == "gpt-5.5"

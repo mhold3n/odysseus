@@ -95,11 +95,11 @@ def test_refresh_dependency_up_probes_configured_urls(monkeypatch):
 
     def fake_probe(url: str, timeout: float = 0.5) -> bool:
         seen.append(url)
-        return "9router" in url or "tempo" in url
+        return "host.docker.internal:20128" in url or "tempo" in url
 
     monkeypatch.setattr(overlay_metrics, "_probe_url", fake_probe)
     overlay_metrics.refresh_dependency_up()
-    assert any("9router" in u for u in seen)
+    assert any("host.docker.internal:20128" in u for u in seen)
     assert any("openhands-agent-server" in u for u in seen)
     assert any("tempo" in u for u in seen)
     assert any("langfuse" in u for u in seen)

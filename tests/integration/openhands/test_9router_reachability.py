@@ -79,16 +79,12 @@ def test_agent_server_targets_9router_health_on_overlay_network():
     compose = _overlay_text()
     router = _service_block(compose, NINE_ROUTER_SERVICE)
     agent = _service_block(compose, "openhands-agent-server")
-    assert router, "overlay must define 9router service"
+    assert router == "", "bundled 9router service is removed"
     assert agent, "overlay must keep Agent Server"
-    assert NINE_ROUTER_HEALTH_PATH in router
-    assert NINE_ROUTER_PORT in router
-    assert "healthcheck:" in router
-    assert "ports:" not in router
-    assert "0.0.0.0:" not in router
-    assert "network_mode:" not in router
+    assert "host.docker.internal:20128" in agent
+    assert "host-gateway" in agent
     assert "network_mode:" not in agent
-    assert NINE_ROUTER_HEALTH_URL in compose
+    assert NINE_ROUTER_HEALTH_URL not in compose
 
 
 def test_odysseus_overlay_environment_omits_9router_inference_key():
@@ -110,12 +106,9 @@ def test_compose_config_quiet_renders_9router():
     rendered = _compose("config", "--format", "json")
     assert rendered.returncode == 0, rendered.stderr
     services = json.loads(rendered.stdout).get("services", {})
-    assert NINE_ROUTER_SERVICE in services
-    router = services[NINE_ROUTER_SERVICE]
-    assert not router.get("ports")
-    health = router.get("healthcheck") or {}
-    test = health.get("test") or []
-    assert any(NINE_ROUTER_HEALTH_PATH in str(part) for part in test)
+    assert NINE_ROUTER_SERVICE not in services
+    assert "openhands-agent-server" in services
+    assert "odysseus-model-jobs" in services
 
 
 def test_live_9router_health_is_proven_or_recorded_absent():

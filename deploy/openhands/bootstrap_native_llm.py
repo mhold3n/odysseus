@@ -28,8 +28,63 @@ from typing import Any
 
 log = logging.getLogger("bootstrap_native_llm")
 
-NINE_ROUTER_V1 = "http://9router:20128/v1"
-NINE_ROUTER_HEALTH = "http://9router:20128/api/health"
+# sudo env_reset drops container env on the root re-exec. The gateway values
+# are stashed here, mode 0600, and removed once root has loaded them.
+_GATEWAY_ENV_FILE = Path("/tmp/odysseus-model-gateway.env")
+_GATEWAY_ENV_NAMES = ("MODEL_GATEWAY_URL", "MODEL_GATEWAY_API_KEY")
+
+
+def _load_gateway_env_file() -> None:
+    """Load gateway env stashed before ``sudo`` if this process does not have it."""
+
+    if not _GATEWAY_ENV_FILE.is_file():
+        return
+    for line in _GATEWAY_ENV_FILE.read_text(encoding="utf-8").splitlines():
+        if "=" not in line:
+            continue
+        name, value = line.split("=", 1)
+        if name in _GATEWAY_ENV_NAMES and value and not os.environ.get(name):
+            os.environ[name] = value
+    if os.geteuid() == 0:
+        try:
+            _GATEWAY_ENV_FILE.unlink()
+        except OSError:
+            pass
+
+
+def gateway_base_url() -> str:
+    """OpenAI-compatible base URL for the host 9router.
+
+    ``MODEL_GATEWAY_URL`` overrides the default. The bundled compose service
+    is gone, so containers use ``host.docker.internal``.
+    """
+
+    _load_gateway_env_file()
+    return os.environ.get(
+        "MODEL_GATEWAY_URL", "http://host.docker.internal:20128/v1"
+    ).rstrip("/")
+
+
+def gateway_health_url() -> str:
+    """Health URL for the same gateway as ``gateway_base_url``."""
+
+    base = gateway_base_url()
+    origin = base[:-3] if base.endswith("/v1") else base
+    return origin.rstrip("/") + "/api/health"
+
+
+def gateway_api_key() -> str:
+    """Host 9router gateway key. Never log the value.
+
+    The key is supplied by the operator env file. This process does not mint
+    a key into a bundled sqlite database.
+    """
+
+    _load_gateway_env_file()
+    key = os.environ.get("MODEL_GATEWAY_API_KEY", "").strip()
+    if not key:
+        raise RuntimeError("MODEL_GATEWAY_API_KEY is unset")
+    return key
 # Spike 2026-09-11: 9router /v1/models ids are "{provider}/{model}" (kr/, alicode-intl/,
 # openai/, ...). Bare aliases like auto/fast are absent and resolve as provider
 # "openai". OpenHands LiteLLM custom base needs the openai/ prefix so the
@@ -249,7 +304,7 @@ def _pick_litellm_model(virtual_key: str) -> str:
     import urllib.request
 
     req = urllib.request.Request(
-        NINE_ROUTER_V1 + "/models",
+        gateway_base_url() + "/models",
         headers={"Authorization": f"Bearer {virtual_key}"},
     )
     try:
@@ -289,7 +344,7 @@ def _rewrite_llm(settings: dict[str, Any], virtual_key: str) -> dict[str, Any]:
     Returns
     -------
     dict
-        Mutated settings pointing at ``http://9router:20128/v1``.
+        Mutated settings pointing at the host gateway ``/v1`` URL.
     """
 
     agent = settings.setdefault("agent_settings", {})
@@ -298,7 +353,7 @@ def _rewrite_llm(settings: dict[str, Any], virtual_key: str) -> dict[str, Any]:
     llm["api_key"] = virtual_key
     llm["auth_type"] = "api_key"
     llm["subscription_vendor"] = None
-    llm["base_url"] = NINE_ROUTER_V1
+    llm["base_url"] = gateway_base_url()
     llm["api_mode"] = "chat"
     llm["is_subscription"] = False
     llm["provider_connection_id"] = None
@@ -319,7 +374,13 @@ def _reexec_as_root() -> None:
     """Re-run this script under passwordless sudo so volume files are writable."""
 
     if os.geteuid() == 0:
+        _load_gateway_env_file()
         return
+    # sudo -n resets the environment, so the root re-exec would not see the
+    # host gateway key. Stash it for that process only.
+    lines = [f"{name}={os.environ.get(name, '')}" for name in _GATEWAY_ENV_NAMES]
+    _GATEWAY_ENV_FILE.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    os.chmod(_GATEWAY_ENV_FILE, 0o600)
     os.execvp("sudo", ["sudo", "-n", sys.executable, *sys.argv])
 
 
@@ -328,8 +389,8 @@ def apply_native_9router_settings() -> None:
 
     _reexec_as_root()
     _chown_tree(SETTINGS_PATH.parent)
-    _wait_http(NINE_ROUTER_HEALTH)
-    virtual_key = _mint_virtual_key()
+    _wait_http(gateway_health_url())
+    virtual_key = gateway_api_key()
     if SETTINGS_PATH.is_file():
         settings = json.loads(SETTINGS_PATH.read_text(encoding="utf-8"))
     else:
@@ -363,7 +424,7 @@ def apply_native_9router_settings() -> None:
         _run_sudo(["chmod", "644", str(sidecar)])
     log.info(
         "native llm now %s model=%s auth_type=api_key",
-        NINE_ROUTER_V1,
+        gateway_base_url(),
         rewritten.get("agent_settings", {}).get("llm", {}).get("model"),
     )
 
@@ -474,7 +535,7 @@ def _opencode_config_payload(virtual_key: str) -> dict[str, Any]:
     spec["npm"] = "@ai-sdk/openai-compatible"
     spec["name"] = "9router"
     options = dict(spec.get("options") or {})
-    options["baseURL"] = NINE_ROUTER_V1
+    options["baseURL"] = gateway_base_url()
     options["apiKey"] = virtual_key
     spec["options"] = options
     spec["models"] = {model_id: {"name": model_id}}
@@ -520,11 +581,11 @@ def apply_opencode_9router_config() -> None:
 
     _reexec_as_root()
     _chown_tree(Path("/home/opencode"))
-    _wait_http(NINE_ROUTER_HEALTH)
-    virtual_key = _mint_virtual_key(OPENCODE_KEY_NAME, OPENCODE_MACHINE_ID)
+    _wait_http(gateway_health_url())
+    virtual_key = gateway_api_key()
     _write_owned_json(OPENCODE_CONFIG_PATH, _opencode_config_payload(virtual_key))
     _retag_opencode_acp_profile()
-    log.info("opencode provider now %s key=%s acp_server=opencode", NINE_ROUTER_V1, OPENCODE_KEY_NAME)
+    log.info("opencode provider now %s key=%s acp_server=opencode", gateway_base_url(), OPENCODE_KEY_NAME)
 
 
 def _hermes_config_yaml(virtual_key: str) -> str:
@@ -551,11 +612,11 @@ def _hermes_config_yaml(virtual_key: str) -> str:
         "model:\n"
         f"  default: {json.dumps(model_id)}\n"
         "  provider: ninerouter\n"
-        f"  base_url: {NINE_ROUTER_V1}\n"
+        f"  base_url: {gateway_base_url()}\n"
         "  api_mode: chat_completions\n"
         "providers:\n"
         "  ninerouter:\n"
-        f"    base_url: {NINE_ROUTER_V1}\n"
+        f"    base_url: {gateway_base_url()}\n"
         f"    api_key: {json.dumps(virtual_key)}\n"
         f"    key_env: {HERMES_KEY_ENV}\n"
         "    api_mode: chat_completions\n"
@@ -591,12 +652,12 @@ def apply_hermes_9router_config() -> None:
     home = Path("/home/hermes")
     _chown_tree(home)
     _chown_tree(HERMES_HOME)
-    _wait_http(NINE_ROUTER_HEALTH)
-    virtual_key = _mint_virtual_key(HERMES_KEY_NAME, HERMES_MACHINE_ID)
+    _wait_http(gateway_health_url())
+    virtual_key = gateway_api_key()
     _write_owned_text(HERMES_CONFIG_PATH, _hermes_config_yaml(virtual_key))
     _write_owned_text(HERMES_HOME / ".env", f"{HERMES_KEY_ENV}={virtual_key}\n")
     _retag_hermes_acp_profile()
-    log.info("hermes provider now %s key=%s acp_server=hermes", NINE_ROUTER_V1, HERMES_KEY_NAME)
+    log.info("hermes provider now %s key=%s acp_server=hermes", gateway_base_url(), HERMES_KEY_NAME)
 
 
 if __name__ == "__main__":

@@ -16,7 +16,7 @@
       "npm": "@ai-sdk/openai-compatible",
       "name": "9router",
       "options": {
-        "baseURL": "http://9router:20128/v1",
+        "baseURL": "http://host.docker.internal:20128/v1",
         "apiKey": "{env:OPENCODE_NINE_ROUTER_KEY}"
       },
       "models": {
